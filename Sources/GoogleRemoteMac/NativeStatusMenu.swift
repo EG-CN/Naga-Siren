@@ -10,7 +10,7 @@ import Combine
         self.probe = probe
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
-        item.button?.image = NSImage(systemSymbolName: "water.waves", accessibilityDescription: "小娜迦")
+        item.button?.image = NagaStatusIcon.image()
         item.button?.image?.isTemplate = true
         item.button?.toolTip = "小娜迦"
         let menu = NSMenu()

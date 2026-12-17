@@ -113,11 +113,7 @@ struct NagaSettingsView: View {
 
     private var brandHeader: some View {
         HStack(spacing: 12) {
-            Image(systemName: "water.waves")
-                .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(QuietWater.accent)
-                .frame(width: 40, height: 40)
-                .background(QuietWater.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            NagaBrandIcon(size: 40)
             VStack(alignment: .leading, spacing: 1) {
                 Text("小娜迦")
                     .font(.title3.bold())
