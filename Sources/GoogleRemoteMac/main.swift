@@ -34,7 +34,7 @@ final class RemoteProbe: NSObject, ObservableObject, @preconcurrency CBCentralMa
             window.center()
             return window
         }
-        if AppLifecycle.hasFinishedLaunching { AppLifecycle.installMenu() }
+        if AppLifecycle.hasFinishedLaunching { AppLifecycle.installStatusItem() }
         AppLifecycle.cleanup = { [weak self] in self?.buttons.stop();self?.stop() }
         capture.sendDeviceCommand = { [weak self] data in
             guard let self,let selected=self.selected,let tx=self.tx,self.voiceReady else{return}
@@ -256,7 +256,7 @@ final class AppLifecycle: NSObject, NSApplicationDelegate {
     static var hasFinishedLaunching=false
     func applicationDidFinishLaunching(_ notification:Notification){
         Self.hasFinishedLaunching=true
-        Self.installMenu()
+        Self.installStatusItem()
         NSApplication.shared.setActivationPolicy(.accessory)
         NSApplication.shared.hide(nil)
         // 「浅水」主题为深色专属：强制暗色外观，避免系统浅色模式下深底配深字。
@@ -276,10 +276,10 @@ final class AppLifecycle: NSObject, NSApplicationDelegate {
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     static weak var probe: RemoteProbe?
-    static var statusMenu: NativeStatusMenu?
-    static func installMenu() {
-        guard statusMenu == nil, let probe else { return }
-        statusMenu=NativeStatusMenu(probe:probe)
+    static var statusItem: NativeStatusItem?
+    static func installStatusItem() {
+        guard statusItem == nil else { return }
+        statusItem=NativeStatusItem()
     }
     static weak var capture: AudioCapture?
     static var cleanup: (() -> Void)?
