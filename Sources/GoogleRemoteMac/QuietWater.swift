@@ -22,20 +22,37 @@ enum QuietWater{
 
 // 主按钮：浅水蓝实色填充 + 深海军文字，8px 圆角。
 struct WaterPrimaryButtonStyle:ButtonStyle{
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration:Configuration)->some View{
         configuration.label
             .font(.callout.weight(.semibold)).foregroundColor(QuietWater.onAccent)
             .padding(.horizontal,12).padding(.vertical,5)
             .background(RoundedRectangle(cornerRadius:8).fill(configuration.isPressed ? QuietWater.accentHover:QuietWater.accent))
+            .opacity(isEnabled ? 1 : 0.45)
     }
 }
 
 // 危险按钮：灰珊瑚实色（紧急停止/断开）。
 struct WaterDestructiveButtonStyle:ButtonStyle{
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration:Configuration)->some View{
         configuration.label
             .font(.callout.weight(.semibold)).foregroundColor(QuietWater.onAccent)
             .padding(.horizontal,12).padding(.vertical,5)
             .background(RoundedRectangle(cornerRadius:8).fill(configuration.isPressed ? QuietWater.coral.opacity(0.8):QuietWater.coral))
+            .opacity(isEnabled ? 1 : 0.45)
+    }
+}
+
+// 次要按钮：实色深底 + 细描边，与主按钮和危险按钮保持同一套圆角尺寸。
+struct WaterSecondaryButtonStyle:ButtonStyle{
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration:Configuration)->some View{
+        configuration.label
+            .font(.callout.weight(.medium)).foregroundColor(QuietWater.text)
+            .padding(.horizontal,12).padding(.vertical,5)
+            .background(RoundedRectangle(cornerRadius:8).fill(configuration.isPressed ? QuietWater.field.opacity(0.65):QuietWater.field.opacity(0.8)))
+            .overlay(RoundedRectangle(cornerRadius:8).stroke(QuietWater.hairline,lineWidth:1))
+            .opacity(isEnabled ? 1 : 0.45)
     }
 }

@@ -5,16 +5,35 @@ import AppKit
     @Published private(set) var message=""
     private let label="local.googleremote.doubao.login"
     private var url:URL{FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist")}
+    private var launchArguments:[String] {
+        ["/usr/bin/open","-g","-j",Bundle.main.bundleURL.path,"--args","--background"]
+    }
     init(){refresh()}
+    private func loadPlist() -> [String:Any]? {
+        guard let data=try? Data(contentsOf:url) else{return nil}
+        return try? PropertyListSerialization.propertyList(from:data,format:nil) as? [String:Any]
+    }
     func refresh(){
-        guard let data=try? Data(contentsOf:url),let plist=try? PropertyListSerialization.propertyList(from:data,format:nil) as? [String:Any],let args=plist["ProgramArguments"] as? [String] else{enabled=false;message="未开启登录启动";return}
+        guard let plist=loadPlist(),let args=plist["ProgramArguments"] as? [String] else{enabled=false;message="未开启登录启动";return}
         enabled=(plist["RunAtLoad"] as? Bool)==true && args.contains(Bundle.main.bundleURL.path)
         message=enabled ? "登录后后台启动，自动连接上次遥控器":"启动项指向旧位置，请重新开启"
+    }
+    // 旧版本的登录启动项没有 --background 参数。重写 plist 文件，
+    // 下次登录时由 launchd 读取；不在这里 bootstrap，避免当前实例被再次打开。
+    func migrateArgumentsIfNeeded(){
+        guard let plist=loadPlist(),let args=plist["ProgramArguments"] as? [String],
+              (plist["RunAtLoad"] as? Bool)==true,
+              args.contains(Bundle.main.bundleURL.path),
+              !args.contains("--background") else{return}
+        var updated=plist
+        updated["ProgramArguments"]=launchArguments
+        guard let data=try? PropertyListSerialization.data(fromPropertyList:updated,format:.xml,options:0) else{return}
+        try? data.write(to:url,options:.atomic)
     }
     func setEnabled(_ value:Bool){
         do {
             if value {
-                let plist:[String:Any]=["Label":label,"RunAtLoad":true,"LimitLoadToSessionType":"Aqua","ProcessType":"Interactive","ProgramArguments":["/usr/bin/open","-g","-j",Bundle.main.bundleURL.path]]
+                let plist:[String:Any]=["Label":label,"RunAtLoad":true,"LimitLoadToSessionType":"Aqua","ProcessType":"Interactive","ProgramArguments":launchArguments]
                 let data=try PropertyListSerialization.data(fromPropertyList:plist,format:.xml,options:0)
                 try FileManager.default.createDirectory(at:url.deletingLastPathComponent(),withIntermediateDirectories:true)
                 try data.write(to:url,options:.atomic)

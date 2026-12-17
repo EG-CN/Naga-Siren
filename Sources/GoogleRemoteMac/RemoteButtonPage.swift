@@ -43,12 +43,12 @@ struct RemoteButtonPage:View {
                 .labelsHidden().frame(width:160).accessibilityLabel("当前映射方案")
             Divider().frame(height:22)
             Picker("配置视图",selection:$display){Text("按键配置").tag("按键配置");Text("全部映射").tag("全部映射")}
-                .pickerStyle(.segmented).frame(width:200)
+                .labelsHidden().pickerStyle(.segmented).frame(width:200).accessibilityLabel("配置视图")
         }.padding(14).modifier(RemoteGlassSurface(radius:18))
     }
     private var remotePanel:some View {
         VStack(spacing:10) {
-            HStack{Text("选择按键").font(.caption.weight(.medium)).foregroundStyle(.secondary);Spacer();
+            HStack{Text("选择按键").font(.caption.weight(.medium)).foregroundStyle(QuietWater.textSecondary);Spacer();
                 if store.detecting {Label("检测中",systemImage:"dot.radiowaves.left.and.right").font(.caption).foregroundStyle(QuietWater.accent)}
             }.padding(.horizontal,18).padding(.top,18)
             GeometryReader { geometry in
@@ -58,7 +58,7 @@ struct RemoteButtonPage:View {
                     .frame(maxWidth:.infinity,maxHeight:.infinity)
             }
             Text(store.detecting ? store.lastUsage:selected)
-                .font(.caption2).foregroundStyle(.secondary).lineLimit(1).padding(.bottom,16)
+                .font(.caption2).foregroundStyle(QuietWater.textSecondary).lineLimit(1).padding(.bottom,16)
         }.frame(maxHeight:.infinity).modifier(RemoteGlassSurface(radius:24))
     }
     private var selectedEditor:some View {
@@ -68,7 +68,7 @@ struct RemoteButtonPage:View {
                     VStack(alignment:.leading,spacing:7){
                         Text(selected+"键").font(.system(size:25,weight:.semibold))
                         Text(selected=="语音" ? "专用于语音输入，独立设置触发方式。":"为不同操作分配动作，修改后自动保存。")
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.callout).foregroundStyle(QuietWater.textSecondary)
                     }
                     Spacer()
                     Image(systemName:selected=="语音" ? "mic":"cursorarrow.click")
@@ -81,12 +81,13 @@ struct RemoteButtonPage:View {
                             gestureEditor(gesture)
                             if gesture != "长按" {Divider().padding(.horizontal,18)}
                         }
-                    }.clipShape(RoundedRectangle(cornerRadius:18))
-                        .overlay(RoundedRectangle(cornerRadius:18).stroke(.primary.opacity(0.06)))
-                    Label("字母快捷键会经过当前输入法；测试单个字母请切到英文。",systemImage:"info.circle")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    }
+                        .background(QuietWater.field, in: RoundedRectangle(cornerRadius:18, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius:18, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius:18, style: .continuous).stroke(QuietWater.hairline, lineWidth: 1))
+                    SettingsNote("字母快捷键会经过当前输入法；测试单个字母请切到英文。")
                 }
-                HStack(spacing:6){Image(systemName:"checkmark.circle.fill").foregroundStyle(QuietWater.accent);Text(saved ? "已保存到“\(store.schemes[store.current].name)”":"当前方案：\(store.schemes[store.current].name)").foregroundStyle(.secondary)}.font(.caption)
+                HStack(spacing:6){Image(systemName:"checkmark.circle.fill").foregroundStyle(QuietWater.accent);Text(saved ? "已保存到“\(store.schemes[store.current].name)”":"当前方案：\(store.schemes[store.current].name)").foregroundStyle(QuietWater.textSecondary)}.font(.caption)
             }.padding(22)
         }.modifier(RemoteGlassSurface(radius:24))
     }
@@ -94,7 +95,7 @@ struct RemoteButtonPage:View {
         let binding=actionBinding(selected,gesture)
         return VStack(alignment:.leading,spacing:12) {
             HStack {
-                VStack(alignment:.leading,spacing:5){Text(gesture).font(.callout.weight(.semibold));Text(gestureHint(gesture)).font(.caption).foregroundStyle(.secondary)}
+                VStack(alignment:.leading,spacing:5){Text(gesture).font(.callout.weight(.semibold));Text(gestureHint(gesture)).font(.caption).foregroundStyle(QuietWater.textSecondary)}
                 Spacer(minLength:16)
                 Picker("\(selected)·\(gesture)·动作",selection:Binding(get:{binding.wrappedValue.kind},set:{var a=binding.wrappedValue;a.kind=$0;binding.wrappedValue=a})) {
                     actionOptions
@@ -102,7 +103,7 @@ struct RemoteButtonPage:View {
             }
             if binding.wrappedValue.kind=="shortcut" {
                 HStack(spacing:8) {
-                    Image(systemName:"keyboard").foregroundStyle(.secondary)
+                    Image(systemName:"keyboard").foregroundStyle(QuietWater.textSecondary)
                     ShortcutRecorder(shortcut:Binding(get:{binding.wrappedValue.shortcut},set:{var a=binding.wrappedValue;a.shortcut=$0;binding.wrappedValue=a}),allowModifierOnly:false)
                         .frame(height:27).id(selected+gesture+store.selected.uuidString)
                     Menu {ForEach([
@@ -117,7 +118,10 @@ struct RemoteButtonPage:View {
                     ],id:\.label){key in
                         Button(key.label){var a=binding.wrappedValue;a.shortcut=key;binding.wrappedValue=a}
                     }}label:{Image(systemName:"ellipsis")}.menuStyle(.borderlessButton).frame(width:28).help("常用快捷键预设，无需按键录入")
-                }.padding(10).clipShape(RoundedRectangle(cornerRadius:10))
+                }
+                .padding(10)
+                .background(QuietWater.field.opacity(0.75), in: RoundedRectangle(cornerRadius:10, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius:10, style: .continuous))
             }
         }.padding(18)
     }
@@ -128,25 +132,30 @@ struct RemoteButtonPage:View {
     private var voiceEditor:some View {
         VStack(alignment:.leading,spacing:16){
             Text("遥控器语音模式").font(.headline)
-            Picker("遥控器语音模式",selection:$prefs.recordingMode){Text("按住说话，松开结束").tag("hold");Text("按一次开始，再按一次结束").tag("toggle")}.pickerStyle(.radioGroup)
+            Picker("遥控器语音模式",selection:$prefs.recordingMode){Text("按住说话，松开结束").tag("hold");Text("按一次开始，再按一次结束").tag("toggle")}.labelsHidden().pickerStyle(.radioGroup).accessibilityLabel("遥控器语音模式")
                 .disabled(capture.armed || capture.routeChanging)
             Text(prefs.recordingMode=="hold" ? "按住遥控器语音键说话，松开后结束。":"短按语音键即可持续说话，再短按一次结束。")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(QuietWater.textSecondary)
             Divider()
-            Label("语音键保留给语音输入，不执行普通按键映射。",systemImage:"mic.badge.plus").font(.caption).foregroundStyle(.secondary)
-        }.padding(20).frame(maxWidth:.infinity,alignment:.leading).clipShape(RoundedRectangle(cornerRadius:18))
+            Label("语音键保留给语音输入，不执行普通按键映射。",systemImage:"mic.badge.plus").font(.caption).foregroundStyle(QuietWater.textSecondary)
+        }
+        .padding(20)
+        .frame(maxWidth:.infinity,alignment:.leading)
+        .background(QuietWater.field, in: RoundedRectangle(cornerRadius:18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius:18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius:18, style: .continuous).stroke(QuietWater.hairline, lineWidth: 1))
     }
     private var rows:[ButtonMapping] {names.map{name in store.schemes[store.current].buttons.first(where:{$0.id==name}) ?? ButtonMapping(id:name)}}
     private var mappingTable:some View {
         VStack(alignment:.leading,spacing:14){
-            HStack{Text("全部映射").font(.title2.weight(.semibold));Spacer();Text("点击动作，进入配置").font(.caption).foregroundStyle(.secondary)}.padding(.horizontal,20).padding(.top,20)
+            HStack{Text("全部映射").font(.title2.weight(.semibold));Spacer();Text("点击动作，进入配置").font(.caption).foregroundStyle(QuietWater.textSecondary)}.padding(.horizontal,20).padding(.top,20)
             Table(rows,selection:Binding<String?>(get:{selected},set:{if let value=$0{selected=value}})) {
                 TableColumn("按键"){row in Text(row.id).fontWeight(selected==row.id ? .semibold:.regular)}.width(min:65,ideal:80,max:110)
                 TableColumn("单击"){row in tableAction(row.id,"单击")}.width(min:90,ideal:125)
                 TableColumn("双击"){row in tableAction(row.id,"双击")}.width(min:90,ideal:125)
                 TableColumn("长按"){row in tableAction(row.id,"长按")}.width(min:90,ideal:125)
             }.tableStyle(.inset(alternatesRowBackgrounds:false)).scrollContentBackground(.hidden)
-            Text("未设置的手势不执行动作；语音键使用独立语音模式。").font(.caption).foregroundStyle(.secondary).padding(.horizontal,20).padding(.bottom,16)
+            Text("未设置的手势不执行动作；语音键使用独立语音模式。").font(.caption).foregroundStyle(QuietWater.textSecondary).padding(.horizontal,20).padding(.bottom,16)
         }.modifier(RemoteGlassSurface(radius:24))
     }
     private func tableAction(_ name:String,_ gesture:String)->some View {
@@ -164,12 +173,12 @@ struct RemoteButtonPage:View {
                 Button(store.enabled ? "停止接管":"启用当前方案") {
                     if store.enabled {receiver.stop();store.status="已恢复系统按键处理"}else{receiver.start()}
                 }.disabled(store.detecting || detectionTransition)
-                Text(store.detecting ? "只检测，不执行动作或启动录音":"启用方案后，替代遥控器原有系统动作").font(.caption).foregroundStyle(.secondary)
+                Text(store.detecting ? "只检测，不执行动作或启动录音":"启用方案后，替代遥控器原有系统动作").font(.caption).foregroundStyle(QuietWater.textSecondary)
                 Spacer(minLength:4)
                 Button("恢复默认"){confirmDefaults=true}.disabled(store.enabled || store.detecting || detectionTransition)
             }
             HStack(spacing:6){Circle().fill(store.detecting ? QuietWater.accent:store.enabled ? QuietWater.seafoam:Color.secondary.opacity(0.4)).frame(width:6,height:6)
-                Text(detectionTransition ? "正在准备安全检测…":store.status).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(detectionTransition ? "正在准备安全检测…":store.status).font(.caption).foregroundStyle(QuietWater.textSecondary).lineLimit(1)
                 Spacer()
                 if detectionTransition {ProgressView().controlSize(.mini)}
             }
@@ -213,7 +222,11 @@ extension MappedAction {
 private struct RemoteGlassSurface:ViewModifier {
     let radius:CGFloat
     func body(content:Content)->some View {
-        content.clipShape(RoundedRectangle(cornerRadius:radius))
+        let shape=RoundedRectangle(cornerRadius:radius,style:.continuous)
+        content
+            .clipShape(shape)
+            .background(shape.fill(QuietWater.card))
+            .overlay(shape.stroke(QuietWater.hairline,lineWidth:1))
     }
 }
 struct GoogleRemoteLineArt:View {
@@ -221,9 +234,9 @@ struct GoogleRemoteLineArt:View {
     private func point(_ x:CGFloat,_ y:CGFloat)->CGPoint {CGPoint(x:x*160,y:y*540)}
     var body:some View {
         ZStack {
-            RoundedRectangle(cornerRadius:66).fill(.ultraThinMaterial).overlay(RoundedRectangle(cornerRadius:66).stroke(.primary.opacity(0.22),lineWidth:1.5)).frame(width:138,height:520).allowsHitTesting(false)
-            Circle().stroke(.primary.opacity(0.28),lineWidth:1.5).frame(width:116,height:116).position(point(0.5,0.17)).allowsHitTesting(false)
-            Circle().stroke(.primary.opacity(0.12),lineWidth:1).frame(width:58,height:58).position(point(0.5,0.17)).allowsHitTesting(false)
+            RoundedRectangle(cornerRadius:66).fill(QuietWater.field).overlay(RoundedRectangle(cornerRadius:66).stroke(QuietWater.textMuted.opacity(0.65),lineWidth:1.5)).frame(width:138,height:520).allowsHitTesting(false)
+            Circle().stroke(QuietWater.textMuted.opacity(0.75),lineWidth:1.5).frame(width:116,height:116).position(point(0.5,0.17)).allowsHitTesting(false)
+            Circle().stroke(QuietWater.textMuted.opacity(0.45),lineWidth:1).frame(width:58,height:58).position(point(0.5,0.17)).allowsHitTesting(false)
             lineButton("上","chevron.up",0.5,0.09,28)
             lineButton("下","chevron.down",0.5,0.25,28)
             lineButton("左","chevron.left",0.23,0.17,28)
@@ -237,10 +250,10 @@ struct GoogleRemoteLineArt:View {
             lineButton("Netflix","n.square",0.72,0.57,38)
             lineButton("电源","power",0.28,0.70,29)
             lineButton("输入源","rectangle.on.rectangle",0.72,0.70,29)
-            Capsule().fill(.thinMaterial).overlay(Capsule().stroke(.primary.opacity(0.18))).frame(width:32,height:90).position(point(0.95,0.32)).allowsHitTesting(false)
+            Capsule().fill(QuietWater.field).overlay(Capsule().stroke(QuietWater.textMuted.opacity(0.55))).frame(width:32,height:90).position(point(0.95,0.32)).allowsHitTesting(false)
             lineButton("音量加","plus",0.95,0.275,26)
             lineButton("音量减","minus",0.95,0.365,26)
-            Text("G").font(.system(size:20,weight:.light)).foregroundStyle(.tertiary).position(point(0.5,0.86)).allowsHitTesting(false)
+            Text("G").font(.system(size:20,weight:.light)).foregroundStyle(QuietWater.textMuted).position(point(0.5,0.86)).allowsHitTesting(false)
         }.frame(width:160,height:540).padding(.horizontal,20).accessibilityElement(children:.contain)
     }
     private func lineButton(_ name:String,_ symbol:String,_ x:CGFloat,_ y:CGFloat,_ size:CGFloat)->some View {
@@ -249,9 +262,9 @@ struct GoogleRemoteLineArt:View {
             Image(systemName:symbol)
                 .font(.system(size:name=="语音" ? 16:13,weight:.medium))
                 .frame(width:size,height:size)
-                .foregroundStyle(selected==name ? QuietWater.accent:Color.primary.opacity(0.65))
+                .foregroundStyle(selected==name ? QuietWater.accent:QuietWater.text.opacity(0.7))
                 .background(selected==name ? QuietWater.accent.opacity(0.13):Color.clear,in:Circle())
-                .overlay(Circle().stroke(selected==name ? QuietWater.accent:Color.primary.opacity(0.25),lineWidth:selected==name ? 2:1))
+                .overlay(Circle().stroke(selected==name ? QuietWater.accent:QuietWater.textMuted.opacity(0.6),lineWidth:selected==name ? 2:1))
                 .frame(width:hitSize,height:hitSize)
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel("遥控器线稿·\(name)")

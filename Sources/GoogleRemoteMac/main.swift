@@ -251,31 +251,6 @@ final class RemoteProbe: NSObject, ObservableObject, @preconcurrency CBCentralMa
     }
 }
 
-struct ContentView: View {
-    @ObservedObject var probe: RemoteProbe
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("谷歌遥控器 · Mac 连接验证").font(.title2.bold())
-            Text("豆包版 0.6 · 启动自动连接 · 遥控器传声给豆包输入法").foregroundStyle(.secondary)
-            Text(probe.status).textSelection(.enabled)
-            HStack {
-                Button("查找已连接 / 扫描遥控器") { probe.scan() }.disabled(probe.scanning || probe.connected)
-                Button("停止 / 断开") { probe.stop() }
-                Spacer()
-                Text("音频：\(probe.packets) 包 / \(probe.bytes) 字节").monospacedDigit()
-            }
-            ForEach(probe.devices, id: \.identifier) { device in
-                HStack { Text(device.name ?? "Google Remote"); Text(probe.voiceReady ? "语音已就绪" : "连接后会记住此遥控器").font(.caption).foregroundStyle(.secondary); Spacer(); Button("连接") { probe.connect(device) }.disabled(probe.connected) }
-            }
-            AudioPanel(capture: probe.capture, available: probe.voiceReady)
-            Text("接收状态").font(.headline)
-            ScrollView { Text(probe.events.joined(separator: "\n")).font(.system(.caption, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
-                .padding(10).clipShape(RoundedRectangle(cornerRadius: 8))
-            Text("音频不落盘，最长 60 秒。豆包模式将声音送入豆包输入法，按豆包当前设置进行识别；Apple 模式仅本机识别。").font(.caption).foregroundStyle(.secondary)
-        }.padding(24).frame(minWidth: 670, minHeight: 500)
-        
-    }
-}
 @MainActor
 final class AppLifecycle: NSObject, NSApplicationDelegate {
     static var hasFinishedLaunching=false
@@ -288,6 +263,16 @@ final class AppLifecycle: NSObject, NSApplicationDelegate {
         NSApp.appearance=NSAppearance(named:.darkAqua)
         Logger(subsystem:"local.googleremote.macprobe",category:"app-startup").notice("应用启动完成，开始协调语音路由")
         Self.capture?.enableAutomatic(true)
+        LoginStartup.shared.migrateArgumentsIfNeeded()
+        // 菜单栏图标隐藏时，手动再次启动应用会直接进入设置。
+        // 登录启动项会附带 --background，避免每天登录时弹出设置窗口。
+        if !Preferences.shared.showMenu, !ProcessInfo.processInfo.arguments.contains("--background") {
+            SettingsWindowPresenter.requestOpen()
+        }
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        SettingsWindowPresenter.requestOpen()
+        return true
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     static weak var probe: RemoteProbe?
@@ -331,16 +316,5 @@ struct GoogleRemoteMacApp: App {
     var body: some Scene {
         WindowGroup("小娜迦", id: "main") { NagaSettingsView(probe: probe,capture:probe.capture) }
         // The persistent AppKit status menu is owned by AppLifecycle.
-    }
-}
-struct DailyMenu: View {
-    @ObservedObject var probe: RemoteProbe
-    @Environment(\.openWindow) var openWindow
-    var body: some View {
-        Text(probe.status)
-        Button("打开窗口") { openWindow(id: "main"); SettingsWindowPresenter.requestOpen() }
-        Button("连接上次遥控器") { probe.resume() }
-        Button("暂停自动输入") { probe.capture.enableAutomatic(false) }
-        Button("退出") { NSApplication.shared.terminate(nil) }
     }
 }

@@ -21,16 +21,6 @@ final class Feedback {
         player=try? AVAudioPlayer(data:waveData(pcm));player?.volume=Float(p.volume);player?.play()
     }
 }
-struct GlassCard<Content:View>:View{
-    let title:String
-    @ViewBuilder var content:Content
-    var body:some View{
-        VStack(alignment:.leading,spacing:14){if !title.isEmpty{Text(title).font(.headline).foregroundColor(QuietWater.text)};content}
-            .frame(maxWidth:.infinity,alignment:.leading).padding(20)
-            .background(RoundedRectangle(cornerRadius:12).fill(QuietWater.card))
-            .overlay(RoundedRectangle(cornerRadius:12).stroke(QuietWater.hairline,lineWidth:1))
-    }
-}
 struct ShortcutRecorder:NSViewRepresentable{
     @Binding var shortcut:VoiceShortcut
     var allowModifierOnly=true
