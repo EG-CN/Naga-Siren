@@ -24,6 +24,11 @@ final class MappingStore: ObservableObject {
     @Published var selected=UUID()
     @Published var enabled=false
     @Published var detecting=false
+    // 用户对“启用当前方案/停止接管”的选择会跨启动保留；首次默认启用。
+    var autoStartOnLaunch:Bool {
+        get { UserDefaults.standard.object(forKey:"naga.mapping.autoStart") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue,forKey:"naga.mapping.autoStart") }
+    }
     @Published var lastButton=""
     @Published var lastUsage="等待真实按键"
     @Published var deviceCount=0

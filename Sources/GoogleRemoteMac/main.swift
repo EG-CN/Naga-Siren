@@ -242,6 +242,10 @@ final class RemoteProbe: NSObject, ObservableObject, @preconcurrency CBCentralMa
     func stop() {
         autoReconnect = false; retryTimer?.invalidate(); resetConnection()
     }
+    func startMappingIfConfigured() {
+        guard mappings.autoStartOnLaunch, !mappings.enabled, !mappings.detecting else { return }
+        buttons.start()
+    }
     private func resetConnection() {
         capture.shutdown(); scanRequested = false; timeout?.invalidate(); capsTimer?.invalidate(); central?.stopScan()
         if let selected { selected.delegate = nil; central?.cancelPeripheralConnection(selected) }
@@ -263,6 +267,7 @@ final class AppLifecycle: NSObject, NSApplicationDelegate {
         NSApp.appearance=NSAppearance(named:.darkAqua)
         Logger(subsystem:"local.googleremote.macprobe",category:"app-startup").notice("应用启动完成，开始协调语音路由")
         Self.capture?.enableAutomatic(true)
+        Self.probe?.startMappingIfConfigured()
         LoginStartup.shared.migrateArgumentsIfNeeded()
         // 菜单栏图标隐藏时，手动再次启动应用会直接进入设置。
         // 登录启动项会附带 --background，避免每天登录时弹出设置窗口。

@@ -171,9 +171,13 @@ struct RemoteButtonPage:View {
                 Button(store.detecting ? "结束检测":"检测实体按键") {store.detecting ? stopDetection():startDetection()}
                     .disabled(detectionTransition || capture.routeChanging).buttonStyle(.bordered)
                 Button(store.enabled ? "停止接管":"启用当前方案") {
-                    if store.enabled {receiver.stop();store.status="已恢复系统按键处理"}else{receiver.start()}
+                    if store.enabled {
+                        receiver.stop();store.status="已恢复系统按键处理";store.autoStartOnLaunch=false
+                    } else {
+                        store.autoStartOnLaunch=true;receiver.start()
+                    }
                 }.disabled(store.detecting || detectionTransition)
-                Text(store.detecting ? "只检测，不执行动作或启动录音":"启用方案后，替代遥控器原有系统动作").font(.caption).foregroundStyle(QuietWater.textSecondary)
+                Text(store.detecting ? "只检测，不执行动作或启动录音":"启用后替代系统按键；下次启动自动恢复当前状态").font(.caption).foregroundStyle(QuietWater.textSecondary)
                 Spacer(minLength:4)
                 Button("恢复默认"){confirmDefaults=true}.disabled(store.enabled || store.detecting || detectionTransition)
             }
